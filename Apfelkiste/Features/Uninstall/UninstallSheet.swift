@@ -20,32 +20,30 @@ struct UninstallSheet: View {
                 .padding(16)
         }
         .frame(width: 580)
-        .preferredColorScheme(.dark)
+        .foregroundStyle(.ink)
+        .background(.surface)
         .task { await model.search() }
     }
 
-    /// Hero band in the app's colors: big icon over the crate gradient, like the main window.
+    /// Icon and name left, what it frees on the right like a price.
     private var header: some View {
-        VStack(spacing: 10) {
-            AppIconView(url: model.app.url, size: 72)
-                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
-            Text(isReset ? "„\(model.app.name)“ zurücksetzen?" : "„\(model.app.name)“ deinstallieren?")
-                .font(.system(.title2, design: .rounded).weight(.bold))
-                .multilineTextAlignment(.center)
-            Text(isReset
-                 ? "Einstellungen und Daten kommen in den Papierkorb. Die App bleibt und startet wie frisch installiert."
-                 : "Die App und die ausgewählten Reste kommen in den Papierkorb. Von dort kannst du alles zurückholen.")
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.8))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: 16) {
+            AppIconView(url: model.app.url, size: 64)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(isReset ? "\(model.app.name) zurücksetzen?" : "\(model.app.name) entfernen?")
+                    .font(.sign(30))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                Text(isReset
+                     ? "Einstellungen und Daten kommen in den Papierkorb. Die App bleibt und startet wie frisch installiert."
+                     : "Die App und die angehakten Reste kommen in den Papierkorb. Von dort kannst du alles zurückholen.")
+                    .foregroundStyle(.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 28)
-        .padding(.top, 28)
-        .padding(.bottom, 22)
-        .background { CrateBackground(scene: AppFilter.source(model.app.source).scene) }
+        .padding(20)
     }
 
     @ViewBuilder
@@ -113,7 +111,7 @@ struct UninstallSheet: View {
             Section {
                 if model.leftovers.isEmpty {
                     Text(isReset ? "Keine Daten gefunden. Die App ist schon wie neu." : "Keine Reste gefunden. Sauber!")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSecondary)
                 } else {
                     ForEach(model.leftovers) { leftover in
                         Toggle(isOn: Binding(get: { model.selected.contains(leftover.id) },
@@ -137,7 +135,7 @@ struct UninstallSheet: View {
             if !isReset, let command = model.brewCommand {
                 Section("Homebrew") {
                     Text("Installiert per Homebrew. Damit Homebrew Bescheid weiß, kannst du stattdessen im Terminal ausführen:")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSecondary)
                     HStack {
                         Text(command).font(.callout.monospaced()).textSelection(.enabled)
                         Spacer()
@@ -152,6 +150,8 @@ struct UninstallSheet: View {
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .tint(.remove)
         .disabled(model.phase == .working)
     }
 
@@ -172,15 +172,15 @@ struct UninstallSheet: View {
             icon
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                Text(detail).font(.caption).foregroundStyle(.inkSecondary).lineLimit(1).truncationMode(.middle)
                 ForEach(notes, id: \.0) { note, symbol in
                     Label(note, systemImage: symbol)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSecondary)
                 }
             }
             Spacer()
-            Text(size?.fileSize ?? "…").font(.size).foregroundStyle(.secondary)
+            Text(size?.fileSize ?? "…").font(.size).foregroundStyle(.inkSecondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -191,22 +191,27 @@ struct UninstallSheet: View {
         HStack {
             if case .failed(let message) = model.phase {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.red)
+                    .fontWeight(.medium)
                     .fixedSize(horizontal: false, vertical: true)
                     .help(message)
             } else if model.phase == .ready, !model.isSelf {
-                Text(model.needsAdmin
-                     ? "Frei werden \(model.totalSize.fileSize) · fragt nach deinem Passwort"
-                     : "Frei werden \(model.totalSize.fileSize)")
-                    .font(.size)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(model.totalSize.fileSize) werden frei")
+                        .font(.sign(22))
+                        .contentTransition(.numericText())
+                    if model.needsAdmin {
+                        Text("macOS fragt nach deinem Passwort").font(.callout).foregroundStyle(.inkSecondary)
+                    }
+                }
             }
             Spacer()
             if model.isFinished || model.isSelf {
                 Button("Fertig") { dismiss() }
+                    .buttonStyle(LargeButtonStyle(fill: .ink, text: .surface, fillsWidth: false))
                     .keyboardShortcut(.defaultAction)
             } else {
                 Button("Abbrechen") { dismiss() }
+                    .buttonStyle(FlatButtonStyle())
                     .keyboardShortcut(.cancelAction)
                 Button(role: .destructive) {
                     Task {
@@ -218,13 +223,11 @@ struct UninstallSheet: View {
                     if model.phase == .working {
                         ProgressView().controlSize(.small)
                     } else {
-                        Text(isReset ? "Zurücksetzen" : "In den Papierkorb legen")
+                        Text(isReset ? "Zurücksetzen" : "Entfernen")
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .tint(Color(hex: 0xC62F3A))
-                .controlSize(.large)
+                .buttonStyle(LargeButtonStyle(fillsWidth: false))
                 .disabled(!model.canConfirm)
             }
         }

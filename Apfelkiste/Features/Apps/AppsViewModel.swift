@@ -48,6 +48,11 @@ final class AppsViewModel {
     private(set) var hasFullDiskAccess = true
     var accessHintDismissed = false
 
+    /// Set by the menu command, read by the search field.
+    var isSearchFocused = false
+    /// Row the list should scroll to, set when an app is picked from the crate.
+    var revealRequest: InstalledApp.ID?
+
     var windfallDays: Int {
         didSet { defaults.set(windfallDays, forKey: Self.windfallKey) }
     }
@@ -165,6 +170,34 @@ final class AppsViewModel {
 
     /// The inspector shows one app at a time.
     var inspectedApp: InstalledApp? { selectedApps.count == 1 ? selectedApps.first : nil }
+
+    // MARK: Crate
+
+    /// What lies in the crate: the apps in view, or in the leftovers section the cores of removed apps.
+    var crateContents: [CrateContent] {
+        if filter == .orphans {
+            return visibleOrphans.map { CrateContent(id: $0.id, name: $0.displayName, kind: .core, size: $0.size, icon: nil) }
+        }
+        return visibleApps.sorted { $0.id < $1.id }.map {
+            CrateContent(id: $0.id, name: $0.name, kind: .apple(freshness(of: $0)), size: $0.size, icon: $0.url)
+        }
+    }
+
+    func isPicked(_ id: String) -> Bool {
+        filter == .orphans ? orphanSelection.contains(id) : selection.contains(id)
+    }
+
+    /// Picking the picked app again puts it back.
+    func pickFromCrate(_ id: String) {
+        if filter == .orphans {
+            if let group = orphanGroups.first(where: { $0.id == id }) { toggleOrphan(group) }
+        } else if selection == [id] {
+            selection = []
+        } else {
+            selection = [id]
+            revealRequest = id
+        }
+    }
 
     // MARK: Type to select
 

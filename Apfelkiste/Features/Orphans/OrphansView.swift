@@ -1,57 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Top of the "Reste" section: title on the scene, stat chips and a select-all pill.
-struct OrphanHero: View {
-    @Environment(AppsViewModel.self) private var model
-
-    var body: some View {
-        let scene = AppFilter.orphans.scene
-        let groups = model.orphanGroups
-        HStack(alignment: .center, spacing: 32) {
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(scene.title)
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                    Text(scene.tagline)
-                        .font(.title3)
-                        .foregroundStyle(.white.opacity(0.8))
-                }
-                HStack(spacing: 10) {
-                    StatChip(value: model.isScanningOrphans && groups.isEmpty ? "…" : "\(groups.count)",
-                             label: groups.count == 1 ? "gelöschte App" : "gelöschte Apps")
-                    StatChip(value: model.orphansTotalSize.fileSize, label: "belegt")
-                    StatChip(value: "\(model.orphanSelection.count)", label: "ausgewählt")
-                }
-                if !groups.isEmpty {
-                    let sure = Set(groups.filter { !$0.vendorStillInstalled }.map(\.id))
-                    let allChosen = !model.orphanSelection.isEmpty && sure.isSubset(of: model.orphanSelection)
-                    Button {
-                        model.orphanSelection = allChosen ? [] : sure
-                    } label: {
-                        if allChosen {
-                            Label("Auswahl aufheben", systemImage: "circle")
-                        } else {
-                            Label("Alle auswählen", systemImage: "checkmark.circle.fill")
-                        }
-                    }
-                    .buttonStyle(PillButtonStyle(text: scene.top))
-                }
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "sparkles")
-                .font(.system(size: 96, weight: .light))
-                .foregroundStyle(.white.opacity(0.22))
-                .frame(width: 168, height: 168)
-                .accessibilityHidden(true)
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 28)
-        .padding(.top, 8)
-        .padding(.bottom, 20)
-    }
-}
-
 /// Leftovers grouped by the removed app's bundle ID; expand a group to see each folder.
 struct OrphanList: View {
     @Environment(AppsViewModel.self) private var model
@@ -75,9 +24,8 @@ struct OrphanList: View {
             Label(urls.count == 1 ? "1 Ordner ist geblieben" : "\(urls.count) Ordner sind geblieben",
                   systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
-                .foregroundStyle(.orange)
             Text("macOS schützt die Daten anderer Apps. Mit Festplattenvollzugriff kann Apfelkiste sie entfernen, sonst zieh sie im Finder selbst in den Papierkorb.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting(urls) }
@@ -126,17 +74,17 @@ struct OrphanRow: View {
                         Text(leftover.kind.title)
                         Text((leftover.url.path(percentEncoded: false) as NSString).abbreviatingWithTildeInPath)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                     Spacer()
                     if leftover.requiresAdmin {
                         Image(systemName: "lock")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSecondary)
                             .help("Braucht dein Admin-Passwort")
                     }
-                    Text(leftover.size?.fileSize ?? "…").font(.size).foregroundStyle(.secondary)
+                    Text(leftover.size?.fileSize ?? "…").font(.size).foregroundStyle(.inkSecondary)
                 }
                 .accessibilityElement(children: .combine)
                 .contextMenu {
@@ -150,35 +98,34 @@ struct OrphanRow: View {
                     Text(group.displayName)
                 }
                 .toggleStyle(.checkbox)
+                .tint(.remove)
                 .labelsHidden()
-                Image(nsImage: NSWorkspace.shared.icon(forFile: group.leftovers.first?.url.path(percentEncoded: false) ?? "/"))
-                    .resizable()
-                    .frame(width: Theme.listIconSize, height: Theme.listIconSize)
-                    .accessibilityHidden(true)
+                CoreMark(color: model.orphanSelection.contains(group.id) ? .remove : .appleWindfall)
+                    .frame(width: 24, height: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(group.displayName)
                         .fontWeight(.medium)
                     Text("\(group.bundleID) · \(group.kindsSummary)")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSecondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     if group.vendorStillInstalled {
                         Label("Vom selben Hersteller ist noch eine App da, bitte prüfen", systemImage: "questionmark.circle")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSecondary)
                     }
                 }
                 Spacer()
                 if group.requiresAdmin {
                     Image(systemName: "lock")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.inkSecondary)
                         .help("Braucht dein Admin-Passwort")
                         .accessibilityLabel("Braucht dein Admin-Passwort")
                 }
                 Text(group.size.fileSize)
                     .font(.size)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSecondary)
             }
             .padding(.vertical, 3)
             .contentShape(Rectangle())
@@ -190,8 +137,8 @@ struct OrphanRow: View {
     }
 }
 
-/// Floating control for the chosen leftovers, the counterpart of the uninstall bar.
-struct OrphanBar: View {
+/// The panel next to the leftovers: what is chosen, how much it frees, and the red button.
+struct OrphanPanel: View {
     @Environment(AppsViewModel.self) private var model
     @State private var confirming = false
     @State private var working = false
@@ -199,23 +146,35 @@ struct OrphanBar: View {
 
     var body: some View {
         let count = model.orphanSelection.count
-        HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(count == 1 ? "Reste einer App" : "Reste von \(count) Apps")
-                    .font(.headline)
-                Text("\(model.selectedOrphansSize.fileSize) werden frei")
-                    .font(.callout)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 20) {
+            Text(count == 0 ? "Was darf weg?" : count == 1 ? "Reste einer App" : "Reste von \(count) Apps")
+                .font(.sign(34))
+                .accessibilityAddTraits(.isHeader)
+            if count == 0 {
+                Text("Das haben gelöschte Apps auf deinem Mac zurückgelassen. Hak an, was in den Papierkorb soll.")
+                    .foregroundStyle(.inkSecondary)
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Wird frei").foregroundStyle(.inkSecondary)
+                    Spacer()
+                    Text(model.selectedOrphansSize.fileSize)
+                        .font(.sign(28))
+                        .contentTransition(.numericText())
+                }
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 12)
-            .glassEffect(.regular, in: .capsule)
-
-            RoundRemoveButton(working: working) { confirming = true }
+            Spacer(minLength: 0)
+            VStack(spacing: 8) {
+                Button { confirming = true } label: {
+                    if working { ProgressView().controlSize(.small) } else { Text("Entfernen …") }
+                }
+                .buttonStyle(LargeButtonStyle())
+                .disabled(count == 0 || working)
                 .help("Die ausgewählten Reste in den Papierkorb legen")
-                .accessibilityLabel("Ausgewählte Reste entfernen")
+                selectAll
+            }
         }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .confirmationDialog(count == 1 ? "Reste einer App in den Papierkorb legen?" : "Reste von \(count) Apps in den Papierkorb legen?",
                             isPresented: $confirming) {
             Button("In den Papierkorb legen", role: .destructive) { remove() }
@@ -229,6 +188,16 @@ struct OrphanBar: View {
         } message: {
             Text(failure ?? "")
         }
+    }
+
+    /// Chooses everything except groups whose vendor still has an app installed.
+    @ViewBuilder
+    private var selectAll: some View {
+        let sure = Set(model.orphanGroups.filter { !$0.vendorStillInstalled }.map(\.id))
+        let allChosen = !model.orphanSelection.isEmpty && sure.isSubset(of: model.orphanSelection)
+        Button(allChosen ? "Auswahl aufheben" : "Alle auswählen") { model.orphanSelection = allChosen ? [] : sure }
+            .buttonStyle(FlatButtonStyle(fillsWidth: true))
+            .disabled(model.orphanGroups.isEmpty)
     }
 
     private func remove() {
@@ -252,7 +221,7 @@ struct AccessHint: View {
         HStack(spacing: 14) {
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: 26))
-                .foregroundStyle(.white, .white.opacity(0.3))
+                .foregroundStyle(.ink)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Festplattenvollzugriff fehlt")
@@ -262,12 +231,12 @@ struct AccessHint: View {
                 // whole window content (sidebar and hero) out of view.
                 Text("Ohne ihn sieht Apfelkiste nicht alle Reste und kann die Container anderer Apps nicht entfernen. Schalte Apfelkiste in den Systemeinstellungen ein, dann geht es hier von selbst weiter.")
                     .font(.callout)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(.inkSecondary)
                     .lineLimit(3)
             }
             .frame(minWidth: 280, maxWidth: .infinity, alignment: .leading)
             Button("Einschalten …") { FullDiskAccess.openSettings() }
-                .buttonStyle(PillButtonStyle(text: model.filter.scene.top))
+                .buttonStyle(FlatButtonStyle())
             Button {
                 model.accessHintDismissed = true
             } label: {
@@ -277,15 +246,13 @@ struct AccessHint: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.white.opacity(0.8))
+            .foregroundStyle(.inkSecondary)
             .help("Ausblenden")
             .accessibilityLabel("Hinweis ausblenden")
         }
-        .foregroundStyle(.white)
         .padding(.leading, 18)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .background(.white.opacity(0.1), in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.14)))
+        .panel()
     }
 }

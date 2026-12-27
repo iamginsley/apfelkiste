@@ -471,6 +471,22 @@ struct AppsViewModelTests {
         #expect(model.typeSelect(" ", at: .now.addingTimeInterval(5)) == nil)
     }
 
+    @Test func crateShowsAndPicksWhatIsInView() async {
+        let model = await makeModel()
+        #expect(Set(model.crateContents.map(\.id)) == Set(model.visibleApps.map(\.id)))
+        let id = model.apps[2].id
+        model.pickFromCrate(id)
+        #expect(model.selection == [id] && model.revealRequest == id && model.isPicked(id))
+        model.pickFromCrate(id)
+        #expect(model.selection.isEmpty)
+
+        model.filter = .orphans
+        #expect(model.crateContents.allSatisfy { $0.kind == .core })
+        let core = model.orphanGroups[0].id
+        model.pickFromCrate(core)
+        #expect(model.orphanSelection == [core])
+    }
+
     @Test func uninstallRemovesFromList() async {
         let model = await makeModel()
         let app = model.apps[0]
@@ -504,5 +520,38 @@ struct UninstallViewModelTests {
                                installDate: nil, lastUsed: nil, size: nil)
         let model = UninstallViewModel(app: app, repository: DemoAppRepository(), otherBundleIDs: [])
         #expect(model.brewCommand == "brew uninstall --cask --zap iterm2")
+    }
+}
+
+struct CratePackingTests {
+    private let size = CGSize(width: 800, height: 170)
+
+    private func items(_ count: Int) -> [CratePacking.Item] {
+        (0..<count).map { .init(id: "app\($0)", weight: Double(($0 * 7919) % 997 + 1) * 4_000_000) }
+    }
+
+    @Test(arguments: [1, 10, 120, 300])
+    func everythingLiesInTheCrateWithoutOverlap(count: Int) {
+        let spots = CratePacking.pack(items(count), in: size)
+        #expect(spots.count == count)
+        for (index, spot) in spots.enumerated() {
+            #expect(spot.center.x - spot.radius >= -0.01 && spot.center.x + spot.radius <= size.width + 0.01)
+            #expect(spot.center.y - spot.radius >= -0.01 && spot.center.y + spot.radius <= size.height + 0.01)
+            for other in spots[..<index] {
+                let distance = hypot(spot.center.x - other.center.x, spot.center.y - other.center.y)
+                #expect(distance >= spot.radius + other.radius - 0.01)
+            }
+        }
+    }
+
+    @Test func biggerAppsAreBiggerApplesAndTheResultIsStable() {
+        let packed = CratePacking.pack([.init(id: "klein", weight: 1e8), .init(id: "groß", weight: 1e10)], in: size)
+        let radius = Dictionary(uniqueKeysWithValues: packed.map { ($0.id, $0.radius) })
+        #expect(radius["groß"]! > radius["klein"]!)
+        #expect(CratePacking.pack(items(50), in: size) == CratePacking.pack(items(50).reversed(), in: size))
+    }
+
+    @Test func emptyCrate() {
+        #expect(CratePacking.pack([], in: size).isEmpty)
     }
 }
