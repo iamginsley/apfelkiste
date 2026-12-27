@@ -17,18 +17,18 @@ struct AppTable: View {
                         .fontWeight(.medium)
                     if app.isProtected {
                         Image(systemName: "lock.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.inkSecondary)
                             .imageScale(.small)
                             .help("Gehört zu macOS und kann nicht entfernt werden")
                             .accessibilityLabel("Geschützt")
                     }
                 }
             }
-            .width(min: 160, ideal: 220)
+            .width(min: 160, ideal: 190)
 
             TableColumn("Version", value: \.sortVersion) { app in
                 Text(app.version ?? "–")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSecondary)
             }
             .width(min: 50, ideal: 64)
 
@@ -49,7 +49,7 @@ struct AppTable: View {
 
             TableColumn("Herkunft", value: \.sortSource) { app in
                 Text(app.source.title)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.inkSecondary)
             }
             .width(min: 80, ideal: 104)
 
@@ -65,8 +65,12 @@ struct AppTable: View {
         .tableStyle(.inset)
         .alternatingRowBackgrounds(.disabled)
         .scrollContentBackground(.hidden)
-        // Keep the last rows clear of the floating uninstall bar.
-        .contentMargins(.bottom, model.inspectedApp != nil ? 110 : 8, for: .scrollContent)
+        .contentMargins(.bottom, 8, for: .scrollContent)
+        .onChange(of: model.revealRequest) { _, id in
+            guard let id else { return }
+            if let row = model.visibleApps.firstIndex(where: { $0.id == id }) { scroller.scroll(toRow: row) }
+            model.revealRequest = nil
+        }
         .contextMenu(forSelectionType: InstalledApp.ID.self) { ids in
             let apps = model.apps.filter { ids.contains($0.id) }
             if let app = apps.first, apps.count == 1 {
@@ -75,7 +79,7 @@ struct AppTable: View {
                 Divider()
                 Button("Zurücksetzen …") { model.requestReset(app) }
                     .disabled(app.isProtected)
-                Button("Deinstallieren …", role: .destructive) { model.requestUninstall(app) }
+                Button("Entfernen …", role: .destructive) { model.requestUninstall(app) }
                     .disabled(app.isProtected)
             }
         } primaryAction: { ids in
@@ -134,5 +138,20 @@ private struct TableFinder: NSViewRepresentable {
             if let table = table(in: subview) { return table }
         }
         return nil
+    }
+}
+
+/// A slim bar next to the size, relative to the biggest app in view, so heavy apps stand out while scanning.
+private struct SizeBar: View {
+    let fraction: Double
+
+    var body: some View {
+        Rectangle()
+            .fill(.ink.opacity(0.12))
+            .overlay(alignment: .leading) {
+                Rectangle().fill(.ink).frame(width: max(2, 44 * min(max(fraction, 0), 1)))
+            }
+            .frame(width: 44, height: 5)
+            .accessibilityHidden(true)
     }
 }

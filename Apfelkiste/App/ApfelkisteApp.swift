@@ -8,10 +8,21 @@ struct ApfelkisteApp: App {
         Window("Apfelkiste", id: "main") {
             AppsView()
                 .environment(model)
-                .frame(minWidth: 820, minHeight: 480)
+                .frame(minWidth: 1080, minHeight: 640)
         }
-        .defaultSize(width: 1120, height: 700)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1240, height: 800)
         .commands {
+            CommandGroup(after: .textEditing) {
+                Button("Apps durchsuchen") { model.isSearchFocused = true }
+                    .keyboardShortcut("f")
+            }
+            CommandMenu("Kiste") {
+                ForEach(Array(AppFilter.inOrder.enumerated()), id: \.element) { index, filter in
+                    Button(filter.windowTitle) { model.filter = filter }
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)
+                }
+            }
             CommandGroup(after: .toolbar) {
                 Button("Neu laden") { Task { await model.load() } }
                     .keyboardShortcut("r")
@@ -24,7 +35,7 @@ struct ApfelkisteApp: App {
                 Button("Zurücksetzen …") { model.requestReset() }
                     .keyboardShortcut(.delete, modifiers: [.command, .option])
                     .disabled(model.inspectedApp.map { $0.isProtected } ?? true)
-                Button("Deinstallieren …") { model.requestUninstall() }
+                Button("Entfernen …") { model.requestUninstall() }
                     .keyboardShortcut(.delete, modifiers: .command)
                     .disabled(model.inspectedApp.map { $0.isProtected } ?? true)
             }

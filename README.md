@@ -5,30 +5,44 @@ last used it. Uninstall an app together with everything it leaves behind in `~/L
 
 - **List:** icon, name, version, size on disk with a bar relative to the biggest app, source (App Store,
   Homebrew, downloaded directly, Apple) and last activity. Sort by any column, search by name or bundle ID.
-- **Crate header:** "110 Äpfel in der Kiste", space used, and the harvest bar: fresh, ripening and windfall
-  apps as one segmented bar, plus a button that collects the windfall.
+- **The crate:** the signature element. Every app in view lies in a wooden crate as an apple: its area is the disk
+  space, its color the time since it was last used, its icon the sticker on the fruit. Click one to pick it.
+  Leftovers of removed apps are apple cores. See "Design".
 - **Last activity:** Spotlight's "last opened" is missing for many apps (login items, Setapp, helpers), so it
   is combined with Spotlight's usage days, the modification dates of the app's own files in `~/Library`
   (preferences, caches, web data, saved state, container) and whether it is running right now.
-- **Own note:** accent color Apfelgrün (#2E7D32 light, #33853A dark) instead of system blue, tinted source
-  icons in the sidebar, playful copy. Navigation and controls stay native.
-- **Inspector:** "Was wirklich drinsteckt": app size plus leftovers, i.e. what uninstalling really frees.
-- **Fallobst (windfall):** the signature element. Every app gets a little apple: red when used in the last
-  30 days, orange while it ripens, brown and fallen over once it hasn't been opened for 90 days (adjustable
-  in the settings). The "Fallobst" sidebar entry collects these candidates for cleaning up.
+- **Panel:** the picked app with name and size like a price sign, what removing it really frees, and "Entfernen"
+  and "Zurücksetzen" always in the same place. With nothing picked it shows how fresh the crate is.
+- **Fallobst (windfall):** apples are green when used in the last 30 days, yellow while they ripen, brown and
+  fallen over once they haven't been opened for 90 days (adjustable in the settings). The "Fallobst" section
+  collects these candidates for cleaning up.
 - **Clean uninstall:** finds leftovers (Application Support, caches, preferences, containers, group
   containers, logs, saved state, web data, launch agents) and moves the app and the selected leftovers to
   the Trash. Nothing is deleted permanently. Running apps are asked to quit first. App Store apps owned by
   root trigger Finder's admin prompt.
-- **Reste (leftovers of removed apps):** a sidebar section that lists what apps left behind after they were
+- **Reste (leftovers of removed apps):** a section that lists what apps left behind after they were
   dragged to the Trash, grouped by bundle ID, with size. See "How orphaned leftovers are found" below.
 - **Reset:** keeps the app and moves only its data (preferences, caches, containers, saved state) to the Trash,
-  so it starts like freshly installed. Services, helpers and installer files stay. Context menu, inspector
+  so it starts like freshly installed. Services, helpers and installer files stay. Context menu, panel
   or ⌥⌘⌫.
 - **Full Disk Access:** without it macOS hides other apps' containers. A hint above the list explains it and
   opens the right page in System Settings; Apfelkiste notices when it is turned on and looks again.
 - Homebrew casks are recognized; the uninstall sheet offers `brew uninstall --cask --zap` to copy.
 - No backend, no account, no network. Nothing leaves the Mac.
+
+## Design
+
+Its own look, a crate at the market, instead of Apple's glass and sidebar:
+
+- **One heart:** the crate. `CratePacking` piles the apples (big ones roughly first, each dropped where it rests
+  lowest) and picks the largest scale that still fits; it is pure and deterministic. VoiceOver gets a summary,
+  everything in the crate is also in the list.
+- **Red (`Remove`) always and only means "goes to the Trash".** Green, yellow and brown always and only mean how
+  long an app has been lying around; tilt shows windfall without color.
+- **Lettering:** system font, heavy and compressed (`Font.sign`), for names, titles and amounts. Text stays SF.
+- **Surfaces** are opaque and flat, light and dark follow the system. All colors are tokens in the asset catalog;
+  text reaches at least 4.5:1.
+- Actions are named directly ("Entfernen", "Zurücksetzen") and never hide behind an icon.
 
 ## How leftovers are matched
 
@@ -98,8 +112,10 @@ Apfelkiste/
   Core/Services/        AppScanner (bundles, Spotlight last use, signature team), DirectorySize,
                         HomebrewCasks, LeftoverFinder, Uninstaller (quit, Trash via Finder)
   Core/Demo/            Demo repository and icons for screenshots and tests (Debug only)
-  Design/               Theme, FreshnessApple (signature element), AppIconView with cache
-  Features/Apps/        Main window: sidebar, table, inspector, view model
+  Design/               Theme (tokens, lettering, buttons), FreshnessApple and CoreMark, AppIconView with cache
+  Features/Crate/       CrateView (signature element) and CratePacking
+  Features/Apps/        Main window: top bar, table, panel, view model
+  Features/Orphans/     Leftovers of removed apps
   Features/Uninstall/   Uninstall sheet and view model
   Features/Settings/    Settings (windfall threshold)
 ApfelkisteTests/        Unit tests (freshness, leftover matching, casks, sizes, view models),
@@ -117,7 +133,7 @@ open Apfelkiste.xcodeproj
 ```
 
 Debug launch flags: `-ApfelkisteDemo` (sample apps, nothing touches the disk),
-`-ApfelkisteFilter windfall|appStore|homebrew|direct|apple`, `-ApfelkisteSelect <name>`,
+`-ApfelkisteFilter windfall|orphans|appStore|homebrew|direct|apple`, `-ApfelkisteSelect <name>`,
 `-ApfelkisteUninstall` (opens the uninstall sheet for the selected app).
 
 Tests: `xcodebuild test -scheme Apfelkiste -destination 'platform=macOS'`.
