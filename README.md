@@ -27,7 +27,8 @@ last used it. Uninstall an app together with everything it leaves behind in `~/L
   or ⌥⌘⌫.
 - **Full Disk Access:** without it macOS hides other apps' containers. Granted once, it stays: a hint above the
   list explains it until it is granted or closed for good, offers a restart if macOS needs one, and the settings
-  show the state. A fixed code signing rule (`project.yml`) keeps the permission across new builds.
+  show the state. Debug builds are
+  a separate app for macOS ("Apfelkiste Dev"), so they never take the permission away from the installed one.
 - Homebrew casks are recognized; the uninstall sheet offers `brew uninstall --cask --zap` to copy.
 - No backend, no account, no network. Nothing leaves the Mac.
 

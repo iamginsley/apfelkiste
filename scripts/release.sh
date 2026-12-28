@@ -8,7 +8,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-NOTARY_PROFILE="${NOTARY_PROFILE:-apfelkiste}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-DockPeek}"  # shared by my Mac apps
 SKIP_NOTARIZE=false
 [[ "${1:-}" == "--skip-notarize" ]] && SKIP_NOTARIZE=true
 

@@ -453,6 +453,7 @@
 		26F054DB940C87A4CE6F8255 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_DISPLAY_NAME = "Apfelkiste Dev";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = Apfelkiste/Resources/Apfelkiste.entitlements;
@@ -465,8 +466,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_CODE_SIGN_FLAGS = "-r='designated => anchor apple generic and certificate leaf[subject.OU] = \"$(DEVELOPMENT_TEAM)\"'";
-				PRODUCT_BUNDLE_IDENTIFIER = com.iamginsley.apfelkiste;
+				PRODUCT_BUNDLE_IDENTIFIER = com.iamginsley.apfelkiste.debug;
 				PRODUCT_NAME = Apfelkiste;
 				SDKROOT = macosx;
 			};
@@ -625,6 +625,7 @@
 		DB5ACEA91D70D75271ACAE8C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				APP_DISPLAY_NAME = Apfelkiste;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = Apfelkiste/Resources/Apfelkiste.entitlements;
@@ -637,7 +638,6 @@
 					"@executable_path/../Frameworks",
 				);
 				MARKETING_VERSION = 1.0.0;
-				OTHER_CODE_SIGN_FLAGS = "-r='designated => anchor apple generic and certificate leaf[subject.OU] = \"$(DEVELOPMENT_TEAM)\"'";
 				PRODUCT_BUNDLE_IDENTIFIER = com.iamginsley.apfelkiste;
 				PRODUCT_NAME = Apfelkiste;
 				SDKROOT = macosx;
