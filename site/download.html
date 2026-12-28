@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apfelkiste laden</title>
+  <meta name="description" content="Apfelkiste für den Mac herunterladen, ab macOS 26.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#dfe6d3">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1812">
+  <link rel="icon" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Hauptnavigation">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/icon-64.png" alt=""> Apfelkiste</a>
+      <a class="button small" href="download.html">Laden</a>
+    </div>
+  </nav>
+
+  <main class="wrap download">
+    <div id="offer">
+      <img class="icon" src="assets/icon-512.png" alt="" width="120" height="120">
+      <h1>Apfelkiste laden</h1>
+      <p class="meta" id="release-meta">macOS 26 oder neuer</p>
+      <a class="button" id="download-button" href="https://github.com/iamginsley/apfelkiste/releases/latest/download/Apfelkiste.dmg"><span id="download-label">Herunterladen</span></a>
+      <p class="note" id="release-status" role="status"></p>
+    </div>
+
+    <div id="thanks" hidden tabindex="-1" style="outline:none">
+      <h1>Download läuft</h1>
+      <p class="meta">Falls nicht, <a id="retry" href="#">erneut laden</a>.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Einrichten</h2>
+      <ol>
+        <li><b>Apfelkiste.dmg</b> öffnen und Apfelkiste in „Programme“ ziehen.</li>
+        <li>Apfelkiste öffnen und oben auf <b>„Einschalten …“</b> klicken.</li>
+        <li>In den Systemeinstellungen Apfelkiste den <b>Festplattenvollzugriff</b> geben. Das ist nur einmal nötig.</li>
+      </ol>
+    </div>
+
+    <div class="notes" id="notes" hidden>
+      <h2>Neu in Version <span id="notes-version"></span></h2>
+      <div id="notes-body"></div>
+    </div>
+    <p class="note" style="margin-top:32px"><a href="https://github.com/iamginsley/apfelkiste/releases">Alle Versionen</a></p>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Dominik Gintsberger</span>
+      <span><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><a href="mailto:dominik.gintsberger@outlook.de">Kontakt</a></span>
+    </div>
+  </footer>
+  <script>
+    // The newest release on GitHub. The release script uploads the DMG under this stable name.
+    const REPO = "iamginsley/apfelkiste";
+    const ASSET = "Apfelkiste.dmg";
+    const DOWNLOAD_URL = `https://github.com/${REPO}/releases/latest/download/${ASSET}`;
+
+    const $ = (id) => document.getElementById(id);
+    const button = $("download-button");
+    button.href = DOWNLOAD_URL;
+
+    const formatSize = (bytes) => `${(bytes / 1_000_000).toLocaleString("de-AT", { maximumFractionDigits: 1 })} MB`;
+    const formatDate = (iso) => new Date(iso).toLocaleDateString("de-AT", { day: "numeric", month: "long", year: "numeric" });
+
+    // Release notes are Markdown; show them as plain paragraphs and bullet lists, never as HTML.
+    function renderNotes(markdown) {
+      const body = $("notes-body");
+      let list = null;
+      for (const raw of markdown.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (!line || line.startsWith("#")) { list = null; continue; }
+        const bullet = line.match(/^[-*]\s+(.*)$/);
+        if (bullet) {
+          if (!list) { list = document.createElement("ul"); body.append(list); }
+          const item = document.createElement("li");
+          item.textContent = bullet[1].replace(/\*\*/g, "");
+          list.append(item);
+        } else {
+          list = null;
+          const paragraph = document.createElement("p");
+          paragraph.textContent = line.replace(/\*\*/g, "");
+          body.append(paragraph);
+        }
+      }
+    }
+
+    // Version, date and size come from GitHub. If that fails, the static link still works.
+    fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
+      .then((response) => {
+        if (response.status === 404) throw new Error("no-release");
+        if (!response.ok) throw new Error("unavailable");
+        return response.json();
+      })
+      .then((release) => {
+        const version = release.tag_name.replace(/^v/, "");
+        const asset = (release.assets || []).find((a) => a.name === ASSET);
+        if (!asset) throw new Error("no-release");
+        $("release-meta").textContent =
+          `Version ${version} · ${formatDate(release.published_at)} · ${formatSize(asset.size)}`;
+        if (release.body && release.body.trim()) {
+          $("notes-version").textContent = version;
+          renderNotes(release.body);
+          $("notes").hidden = false;
+        }
+      })
+      .catch((error) => {
+        if (error.message !== "no-release") return;
+        button.removeAttribute("href");
+        button.setAttribute("aria-disabled", "true");
+        button.classList.add("disabled");
+        $("download-label").textContent = "Bald verfügbar";
+        $("release-status").textContent = "Die erste Version erscheint in Kürze.";
+      });
+
+    // After the click the browser downloads the file and this page switches to the install steps.
+    const showThanks = () => {
+      $("offer").hidden = true;
+      $("thanks").hidden = false;
+      $("thanks").focus();
+      window.scrollTo(0, 0);
+    };
+    button.addEventListener("click", (event) => {
+      if (!button.hasAttribute("href")) { event.preventDefault(); return; }
+      setTimeout(showThanks, 150);
+    });
+    $("retry").addEventListener("click", (event) => {
+      event.preventDefault();
+      window.location.href = DOWNLOAD_URL;
+    });
+  </script>
+</body>
+</html>

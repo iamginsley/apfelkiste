@@ -42,6 +42,9 @@ GitHub Release.
    gh release create v<version> build/release/Apfelkiste.dmg --title "Apfelkiste <version>" --notes "..."
    ```
 
+5. Only if `site/` changed: `scripts/publish-site.sh` on main pushes it to the `gh-pages` branch
+   (https://iamginsley.github.io/apfelkiste/). A new release alone needs no publish: the download page asks GitHub for it.
+
 `scripts/release.sh --skip-notarize` skips notarization for a quick local check. That DMG only opens
 without a Gatekeeper warning on this Mac.
 
@@ -51,5 +54,5 @@ without a Gatekeeper warning on this Mac.
 - [ ] Tests green (the script runs them)
 - [ ] DMG notarized and stapled (`spctl` says "accepted, source=Notarized Developer ID")
 - [ ] Smoke test: list, sizes, uninstall a throwaway app, restore it from the Trash
-- [ ] Privacy policy current (`docs/datenschutz.md`), `PrivacyInfo.xcprivacy` unchanged unless data use changed
+- [ ] Privacy policy current (`site/datenschutz.html`), `PrivacyInfo.xcprivacy` unchanged unless data use changed
 - [ ] Tag pushed, GitHub Release with DMG
