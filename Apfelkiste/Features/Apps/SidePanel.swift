@@ -35,7 +35,7 @@ private struct AppPanel: View {
             actions
                 .padding(16)
         }
-        .task(id: app.id) {
+        .task(id: "\(app.id)#\(model.resetCount)") {
             let found = await model.repository.leftovers(for: app, otherBundleIDs: model.otherBundleIDs)
             guard !Task.isCancelled else { return }
             leftovers = (app.id, found.count, found.reduce(0) { $0 + ($1.size ?? 0) })
@@ -140,7 +140,9 @@ private struct FreshnessPanel: View {
     @Environment(AppsViewModel.self) private var model
 
     var body: some View {
-        let groups = Dictionary(grouping: model.visibleApps, by: model.freshness(of:))
+        // Protected apps don't count as windfall, same as in the "Fallobst" section.
+        let groups = Dictionary(grouping: model.visibleApps.filter { !($0.isProtected && model.freshness(of: $0) == .windfall) },
+                                by: model.freshness(of:))
         VStack(alignment: .leading, spacing: 20) {
             Text(model.selectedApps.count > 1 ? "\(model.selectedApps.count) Apps gewählt" : "Wie frisch?")
                 .font(.sign(34))

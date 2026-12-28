@@ -136,8 +136,9 @@ struct CrateView: View {
 
     private var facts: String {
         if model.filter == .orphans {
-            let count = model.orphanGroups.count
-            return "\(count == 1 ? "1 gelöschte App" : "\(count) gelöschte Apps")  ·  \(model.orphansTotalSize.fileSize)"
+            let groups = model.visibleOrphans
+            let count = groups.count
+            return "\(count == 1 ? "1 gelöschte App" : "\(count) gelöschte Apps")  ·  \(groups.reduce(0) { $0 + $1.size }.fileSize)"
         }
         let count = model.visibleApps.count
         return "\(count == 1 ? "1 App" : "\(count) Apps")  ·  \(model.visibleTotalSize.fileSize)"

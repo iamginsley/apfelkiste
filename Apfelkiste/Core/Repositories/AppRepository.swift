@@ -28,7 +28,8 @@ struct LocalAppRepository: AppRepository {
 
     @concurrent
     func loadApps() async -> [InstalledApp] {
-        scanner.scan(casks: HomebrewCasks.installedApps())
+        Task.detached(priority: .utility) { PackageReceipts.warmUp() }
+        return scanner.scan(casks: HomebrewCasks.installedApps())
     }
 
     @concurrent
@@ -80,5 +81,5 @@ struct LocalAppRepository: AppRepository {
         try await Uninstaller.run(UninstallPlan(leftovers: leftovers))
     }
 
-    func hasFullDiskAccess() -> Bool { FullDiskAccess.isGranted() }
+    func hasFullDiskAccess() -> Bool { !LaunchFlags.noAccess && FullDiskAccess.isGranted() }
 }

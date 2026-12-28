@@ -29,7 +29,7 @@ struct OrphanList: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting(urls) }
-                Button("Festplattenvollzugriff …") { FullDiskAccess.openSettings() }
+                Button("Festplattenvollzugriff …") { model.openAccessSettings() }
                 Spacer()
                 Button("Ausblenden") { model.dismissLeftBehind() }
                     .buttonStyle(.borderless)
@@ -190,14 +190,10 @@ struct OrphanPanel: View {
         }
     }
 
-    /// Chooses everything except groups whose vendor still has an app installed.
-    @ViewBuilder
     private var selectAll: some View {
-        let sure = Set(model.orphanGroups.filter { !$0.vendorStillInstalled }.map(\.id))
-        let allChosen = !model.orphanSelection.isEmpty && sure.isSubset(of: model.orphanSelection)
-        Button(allChosen ? "Auswahl aufheben" : "Alle auswählen") { model.orphanSelection = allChosen ? [] : sure }
+        Button(model.allOrphansSelected ? "Auswahl aufheben" : "Alle auswählen") { model.toggleAllOrphans() }
             .buttonStyle(FlatButtonStyle(fillsWidth: true))
-            .disabled(model.orphanGroups.isEmpty)
+            .disabled(!model.canSelectAllOrphans)
     }
 
     private func remove() {
@@ -224,18 +220,24 @@ struct AccessHint: View {
                 .foregroundStyle(.ink)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Festplattenvollzugriff fehlt")
+                Text(model.didOpenAccessSettings ? "Schon eingeschaltet?" : "Festplattenvollzugriff fehlt")
                     .font(.headline)
                 // A line limit, not fixedSize: when SwiftUI asks for the window's minimum size it proposes a tiny
                 // width, and a text free to grow vertically then claimed thousands of points and pushed the
                 // whole window content (sidebar and hero) out of view.
-                Text("Ohne ihn sieht Apfelkiste nicht alle Reste und kann die Container anderer Apps nicht entfernen. Schalte Apfelkiste in den Systemeinstellungen ein, dann geht es hier von selbst weiter.")
+                Text(model.didOpenAccessSettings
+                     ? "Dann starte Apfelkiste einmal neu, damit der Festplattenvollzugriff gilt. Danach ist das erledigt."
+                     : "Ohne ihn sieht Apfelkiste nicht alle Reste und kann die Container anderer Apps nicht entfernen. Du musst Apfelkiste nur einmal in den Systemeinstellungen einschalten.")
                     .font(.callout)
                     .foregroundStyle(.inkSecondary)
                     .lineLimit(3)
             }
             .frame(minWidth: 280, maxWidth: .infinity, alignment: .leading)
-            Button("Einschalten …") { FullDiskAccess.openSettings() }
+            if model.didOpenAccessSettings {
+                Button("Neu starten") { FullDiskAccess.relaunch() }
+                    .buttonStyle(FlatButtonStyle())
+            }
+            Button("Einschalten …") { model.openAccessSettings() }
                 .buttonStyle(FlatButtonStyle())
             Button {
                 model.accessHintDismissed = true

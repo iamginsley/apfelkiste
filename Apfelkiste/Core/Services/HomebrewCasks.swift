@@ -11,6 +11,12 @@ enum HomebrewCasks {
             guard let tokens = try? fileManager.contentsOfDirectory(atPath: room.path(percentEncoded: false)) else { continue }
             for token in tokens where !token.hasPrefix(".") {
                 // Each install keeps the cask definition in <token>/.metadata/<version>/<timestamp>/Casks/<token>.{json,rb}.
+                // Some definitions are empty, but Homebrew also links the app into <token>/<version>/.
+                let folder = room.appending(path: token)
+                for version in (try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] {
+                    let names = (try? fileManager.contentsOfDirectory(atPath: version.path(percentEncoded: false))) ?? []
+                    for app in names where app.hasSuffix(".app") && result[app] == nil { result[app] = token }
+                }
                 let metadata = room.appending(path: token).appending(path: ".metadata")
                 guard let files = fileManager.enumerator(at: metadata, includingPropertiesForKeys: nil) else { continue }
                 for case let file as URL in files where file.deletingLastPathComponent().lastPathComponent == "Casks" {

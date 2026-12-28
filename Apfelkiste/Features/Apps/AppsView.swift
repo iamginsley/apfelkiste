@@ -59,6 +59,7 @@ struct AppsView: View {
             // Coming back from System Settings: with Full Disk Access, look again for what was hidden.
             let hadAccess = model.hasFullDiskAccess
             model.refreshAccess()
+            model.markRunning()
             if !hadAccess && model.hasFullDiskAccess { Task { await model.loadOrphans() } }
         }
     }

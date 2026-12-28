@@ -14,7 +14,7 @@ struct UninstallSheet: View {
             header
             Divider()
             content
-                .frame(minHeight: 220)
+                .frame(minHeight: 300)
             Divider()
             footer
                 .padding(16)
@@ -25,12 +25,21 @@ struct UninstallSheet: View {
         .task { await model.search() }
     }
 
+    private var title: String {
+        switch (isReset, model.isFinished) {
+        case (false, false): "\(model.app.name) entfernen?"
+        case (false, true): "\(model.app.name) entfernt"
+        case (true, false): "\(model.app.name) zurücksetzen?"
+        case (true, true): "\(model.app.name) zurückgesetzt"
+        }
+    }
+
     /// Icon and name left, what it frees on the right like a price.
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
             AppIconView(url: model.app.url, size: 64)
             VStack(alignment: .leading, spacing: 4) {
-                Text(isReset ? "\(model.app.name) zurücksetzen?" : "\(model.app.name) entfernen?")
+                Text(title)
                     .font(.sign(30))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -92,7 +101,7 @@ struct UninstallSheet: View {
         } actions: {
             HStack {
                 Button("Im Finder zeigen") { NSWorkspace.shared.activateFileViewerSelecting(urls) }
-                Button("Festplattenvollzugriff …") { FullDiskAccess.openSettings() }
+                Button("Festplattenvollzugriff …") { apps.openAccessSettings() }
             }
         }
     }
@@ -215,7 +224,10 @@ struct UninstallSheet: View {
                     .keyboardShortcut(.cancelAction)
                 Button(role: .destructive) {
                     Task {
-                        if await model.confirm(), !isReset {
+                        guard await model.confirm() else { return }
+                        if isReset {
+                            apps.didReset()
+                        } else {
                             withAnimation(reduceMotion ? nil : .default) { apps.didUninstall(model.app) }
                         }
                     }
