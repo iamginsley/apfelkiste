@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apfelkiste: Mac-Apps verwalten und sauber entfernen</title>
+  <meta name="description" content="Apfelkiste zeigt alle Apps auf deinem Mac, wie viel Platz sie brauchen und wann du sie zuletzt benutzt hast. Und entfernt sie samt allem, was sie sonst zurücklassen.">
+  <meta property="og:title" content="Apfelkiste">
+  <meta property="og:description" content="Mac-Apps verwalten und samt ihren Resten entfernen.">
+  <meta property="og:image" content="https://iamginsley.github.io/apfelkiste/assets/icon-512.png">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#dfe6d3">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1812">
+  <link rel="icon" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="nav" aria-label="Hauptnavigation">
+    <div class="wrap">
+      <a class="brand" href="index.html"><img src="assets/icon-64.png" alt=""> Apfelkiste</a>
+      <a class="button small" href="download.html">Laden</a>
+    </div>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <div class="wrap">
+        <h1>Räum deinen Mac aus.</h1>
+        <p class="lead">In der Apfelkiste ist jede App ein Apfel. Große brauchen viel Platz, braune hast du lange nicht geöffnet. Was du herausnimmst, kommt samt seinen Resten in den Papierkorb.</p>
+        <div class="cta">
+          <a class="button" href="download.html">Für Mac laden</a>
+          <p class="note">Kostenlos, ab macOS 26</p>
+        </div>
+
+        <div class="crate" id="crate" hidden>
+          <div class="inside" id="inside"></div>
+          <div class="board">
+            <span class="sign">Probier’s aus</span>
+            <span class="sign facts" id="facts" role="status"></span>
+          </div>
+          <div class="below">
+            <ul class="legend">
+              <li><i style="background:var(--fresh)"></i>Frisch</li>
+              <li><i style="background:var(--ripening)"></i>Reift nach</li>
+              <li><i style="background:var(--windfall)"></i>Fallobst, über 90 Tage nicht benutzt</li>
+            </ul>
+            <button class="link" id="refill" type="button" hidden>Kiste wieder füllen</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section id="funktionen">
+      <div class="wrap">
+        <h2>Alles auf einen Blick</h2>
+        <p class="intro">Alle Apps in einer Liste, sortierbar nach Größe, Herkunft oder letzter Nutzung.</p>
+        <figure class="shot">
+          <picture>
+            <source srcset="assets/apps-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <img src="assets/apps-hell.jpg" width="2080" height="1362" loading="lazy" alt="Apfelkiste mit zehn Beispiel-Apps. Oben liegen sie als Äpfel in einer Holzkiste, darunter stehen sie in einer Liste mit Version, Größe, Herkunft und letzter Nutzung. Rechts die gewählte App Tonstudio: 4,9 Gigabyte werden frei, darunter der rote Knopf Entfernen.">
+          </picture>
+        </figure>
+        <div class="features">
+          <div><h3>Samt Resten entfernen</h3><p>Cache, Einstellungen, Programmdaten und Hintergrunddienste gehen mit. Vorher siehst du jede Datei und hakst ab, was bleiben soll.</p></div>
+          <div><h3>Nichts ist gleich gelöscht</h3><p>Alles landet im Papierkorb. Bis du ihn leerst, kannst du es zurückholen.</p></div>
+          <div><h3>Zurücksetzen</h3><p>Eine App spinnt? Leg nur ihre Daten weg, dann startet sie wie frisch installiert.</p></div>
+          <div><h3>Lostippen</h3><p>Tipp die ersten Buchstaben, und die Liste springt zur App.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reste">
+      <div class="wrap">
+        <h2>Auch die Butzen kommen weg</h2>
+        <p class="intro">Apps, die du früher einfach in den Papierkorb gezogen hast, haben oft Daten zurückgelassen. Apfelkiste sucht sie und sagt dazu, wenn du bei einem Fund genauer hinschauen solltest.</p>
+        <figure class="shot">
+          <picture>
+            <source srcset="assets/reste-dunkel.jpg" media="(prefers-color-scheme: dark)">
+            <img src="assets/reste-hell.jpg" width="2080" height="1362" loading="lazy" alt="Der Bereich Reste: Drei gelöschte Apps haben 2,26 Gigabyte zurückgelassen. In der Kiste liegen Apfelbutzen, der ausgewählte ist rot.">
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <section id="fragen">
+      <div class="wrap">
+        <h2>Gut zu wissen</h2>
+        <details><summary>Warum braucht Apfelkiste den Festplattenvollzugriff?</summary><p>macOS schützt die Daten anderer Apps. Ohne die Freigabe findet Apfelkiste nicht alle Reste und kann manche nicht entfernen. Du schaltest sie einmal in den Systemeinstellungen ein. Die App funktioniert auch ohne, nur weniger gründlich.</p></details>
+        <details><summary>Was passiert mit meinen Daten?</summary><p>Sie bleiben auf deinem Mac. Apfelkiste baut keine Netzwerkverbindung auf, hat kein Konto und keine Analyse-Tools.</p></details>
+        <details><summary>Warum fragt macOS manchmal nach meinem Passwort?</summary><p>Manche Apps gehören dem System, zum Beispiel die aus dem App Store. Zum Entfernen verlangt macOS dann dein Admin-Passwort. Apfelkiste selbst sieht es nicht.</p></details>
+        <details><summary>Kann ich auch Apps von macOS entfernen?</summary><p>Nein. Was fest zu macOS gehört, ist mit einem Schloss markiert und bleibt.</p></details>
+        <details><summary>Warum nicht im App Store?</summary><p>Apps aus dem App Store dürfen andere Apps nicht entfernen. Apfelkiste ist mit einer Developer ID signiert und von Apple notarisiert.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>© 2026 Dominik Gintsberger</span>
+      <span><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><a href="mailto:dominik.gintsberger@outlook.de">Kontakt</a></span>
+    </div>
+  </footer>
+
+  <script src="crate.js"></script>
+</body>
+</html>

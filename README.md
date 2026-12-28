@@ -122,8 +122,9 @@ Apfelkiste/
   Features/Settings/    Settings (windfall threshold)
 ApfelkisteTests/        Unit tests (freshness, leftover matching, casks, sizes, view models),
                         snapshot render and an opt-in scan of the real Mac
-scripts/                release.sh (DMG, notarization), make-icon.swift (renders the app icon)
-docs/                   Privacy policy (German), release guide
+scripts/                release.sh (DMG, notarization), make-icon.swift (renders the app icon), publish-site.sh
+site/                   Website with download, privacy policy and imprint (German), plain HTML for GitHub Pages
+docs/                   Release guide
 ```
 
 ## Run
@@ -139,5 +140,6 @@ Debug launch flags: `-ApfelkisteDemo` (sample apps, nothing touches the disk),
 `-ApfelkisteUninstall` (opens the uninstall sheet for the selected app), `-ApfelkisteNoAccess` (pretends Full Disk Access is missing).
 
 Tests: `xcodebuild test -scheme Apfelkiste -destination 'platform=macOS'`.
-Snapshots: `TEST_RUNNER_SNAPSHOT_DIR=/some/dir xcodebuild test … -only-testing:ApfelkisteTests/SnapshotRender`.
+Snapshots: `TEST_RUNNER_SNAPSHOT_DIR=/some/dir xcodebuild test … -only-testing:ApfelkisteTests/SnapshotRender`,
+only some of them with `TEST_RUNNER_SNAPSHOT_ONLY=alle-hell,reste`. The website uses these, always with demo apps.
 Scan this Mac: `TEST_RUNNER_REAL_SCAN=1 xcodebuild test … -only-testing:ApfelkisteTests/RealScanSmoke`.

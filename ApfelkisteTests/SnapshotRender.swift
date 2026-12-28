@@ -15,6 +15,9 @@ struct SnapshotRender {
             ("alle-dunkel", .all, nil, .darkAqua),
             ("fallobst", .windfall, "Vokabeltrainer", .darkAqua),
             ("reste", .orphans, nil, .aqua),
+            // Counterparts of "alle-hell" and "reste" for the website in dark mode.
+            ("alle-hell-nachts", .all, "Tonstudio", .darkAqua),
+            ("reste-nachts", .orphans, nil, .darkAqua),
             ("klein", .all, "Tonstudio", .darkAqua),
             ("gross", .all, nil, .darkAqua),
         ]
@@ -22,7 +25,9 @@ struct SnapshotRender {
         // `SNAPSHOT_REAL=1` renders this Mac's apps instead: private, for checking a full crate only.
         let isReal = ProcessInfo.processInfo.environment["SNAPSHOT_REAL"] != nil
         let repository: AppRepository = isReal ? LocalAppRepository() : DemoAppRepository()
-        for (name, filter, selected, appearance) in cases {
+        // `SNAPSHOT_ONLY=reste,reste-nachts` renders just these.
+        let only = ProcessInfo.processInfo.environment["SNAPSHOT_ONLY"].map { Set($0.components(separatedBy: ",")) }
+        for (name, filter, selected, appearance) in cases where only?.contains(name) ?? true {
             let defaults = UserDefaults(suiteName: "apfelkiste-snapshot-\(UUID().uuidString)")!
             let model = AppsViewModel(repository: repository, defaults: defaults)
             await model.load()
@@ -34,6 +39,7 @@ struct SnapshotRender {
                                appearance: appearance, to: dir.appending(path: "\(name).png"))
         }
 
+        guard only == nil else { return }
         let app = try #require(await DemoAppRepository().loadApps().first { $0.name == "Tonstudio" })
         let sheet = UninstallViewModel(app: app, repository: DemoAppRepository(), otherBundleIDs: [])
         await sheet.search()
@@ -59,7 +65,11 @@ struct SnapshotRender {
         window.makeKeyAndOrderFront(nil)
         try await Task.sleep(for: .seconds(3))
         let frame = try #require(window.contentView?.superview?.frame)
-        let rep = try #require(window.contentView?.superview?.bitmapImageRepForCachingDisplay(in: frame))
+        // Always at 2x, whatever display the Mac has, so the images are sharp on the website.
+        let rep = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(frame.width) * 2, pixelsHigh: Int(frame.height) * 2,
+                                                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        rep.size = frame.size
         window.contentView?.superview?.cacheDisplay(in: frame, to: rep)
         try rep.representation(using: .png, properties: [:])?.write(to: url)
         window.close()
