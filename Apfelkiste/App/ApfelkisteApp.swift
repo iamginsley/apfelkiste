@@ -70,7 +70,10 @@ enum LaunchFlags {
     static let select = UserDefaults.standard.string(forKey: "ApfelkisteSelect")
     /// `-ApfelkisteUninstall` opens the uninstall sheet for the selected app.
     static let uninstall = ProcessInfo.processInfo.arguments.contains("-ApfelkisteUninstall")
+    /// `-ApfelkisteNoAccess` pretends Full Disk Access is missing, to try the hint without revoking it.
+    static let noAccess = ProcessInfo.processInfo.arguments.contains("-ApfelkisteNoAccess")
     #else
+    static let noAccess = false
     static let demo = false
     static let filter: AppFilter? = nil
     static let select: String? = nil

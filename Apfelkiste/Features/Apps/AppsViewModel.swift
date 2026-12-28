@@ -46,7 +46,12 @@ final class AppsViewModel {
 
     /// Without Full Disk Access, other apps' containers can't be checked or moved.
     private(set) var hasFullDiskAccess = true
-    var accessHintDismissed = false
+    /// Remembered: whoever closes the hint has decided. The settings still offer the access.
+    var accessHintDismissed: Bool {
+        didSet { defaults.set(accessHintDismissed, forKey: Self.accessHintKey) }
+    }
+    /// The user went to System Settings; if access is still missing afterwards, a restart may be needed.
+    private(set) var didOpenAccessSettings = false
 
     /// Set by the menu command, read by the search field.
     var isSearchFocused = false
@@ -57,6 +62,7 @@ final class AppsViewModel {
         didSet { defaults.set(windfallDays, forKey: Self.windfallKey) }
     }
 
+    static let accessHintKey = "accessHintDismissed"
     static let windfallKey = "windfallDays"
     static let windfallChoices = [30, 60, 90, 180, 365]
 
@@ -69,6 +75,7 @@ final class AppsViewModel {
         self.defaults = defaults
         self.now = now
         let stored = defaults.integer(forKey: Self.windfallKey)
+        accessHintDismissed = defaults.bool(forKey: Self.accessHintKey)
         windfallDays = stored > 0 ? stored : Freshness.defaultWindfallDays
     }
 
@@ -96,6 +103,11 @@ final class AppsViewModel {
 
     func refreshAccess() {
         hasFullDiskAccess = repository.hasFullDiskAccess()
+    }
+
+    func openAccessSettings() {
+        didOpenAccessSettings = true
+        FullDiskAccess.openSettings()
     }
 
     func loadOrphans() async {
@@ -168,8 +180,13 @@ final class AppsViewModel {
 
     var selectedApps: [InstalledApp] { apps.filter { selection.contains($0.id) } }
 
-    /// The inspector shows one app at a time.
-    var inspectedApp: InstalledApp? { selectedApps.count == 1 ? selectedApps.first : nil }
+    /// The panel and the menu commands act on one app at a time, and only on one that is in view: with another
+    /// section or a search in front, "Entfernen" must not hit an app nobody sees.
+    var inspectedApp: InstalledApp? {
+        guard selectedApps.count == 1, let app = selectedApps.first,
+              visibleApps.contains(where: { $0.id == app.id }) else { return nil }
+        return app
+    }
 
     // MARK: Crate
 
@@ -252,6 +269,14 @@ final class AppsViewModel {
         removalRequest = RemovalRequest(app: app, mode: .reset)
     }
 
+    /// Counts resets, so the panel looks for the app's data again.
+    private(set) var resetCount = 0
+
+    func didReset() {
+        resetCount += 1
+        markRunning()
+    }
+
     func didUninstall(_ app: InstalledApp) {
         apps.removeAll { $0.id == app.id }
         selection.remove(app.id)
@@ -270,8 +295,16 @@ final class AppsViewModel {
     }
 
     var selectedOrphans: [OrphanGroup] { orphanGroups.filter { orphanSelection.contains($0.id) } }
-    var orphansTotalSize: Int64 { orphanGroups.reduce(0) { $0 + $1.size } }
     var selectedOrphansSize: Int64 { selectedOrphans.reduce(0) { $0 + $1.size } }
+
+    /// What "Alle auswählen" ticks: only groups in view, and none whose vendor still has an app installed.
+    private var sureOrphans: Set<OrphanGroup.ID> { Set(visibleOrphans.filter { !$0.vendorStillInstalled }.map(\.id)) }
+    var canSelectAllOrphans: Bool { !sureOrphans.isEmpty || !orphanSelection.isEmpty }
+    var allOrphansSelected: Bool { !orphanSelection.isEmpty && sureOrphans.isSubset(of: orphanSelection) }
+
+    func toggleAllOrphans() {
+        orphanSelection = allOrphansSelected ? [] : orphanSelection.union(sureOrphans)
+    }
 
     func toggleOrphan(_ group: OrphanGroup) {
         if orphanSelection.contains(group.id) { orphanSelection.remove(group.id) } else { orphanSelection.insert(group.id) }

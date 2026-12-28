@@ -319,10 +319,10 @@ struct ResetTests {
 }
 
 struct PackageReceiptsTests {
-    @Test func relativeToInstallRoot() {
-        #expect(PackageReceipts.relativePath(of: "/Applications/X.app", in: URL(filePath: "/Applications")) == "X.app")
-        #expect(PackageReceipts.relativePath(of: "/Applications/X.app", in: URL(filePath: "/")) == "Applications/X.app")
-        #expect(PackageReceipts.relativePath(of: "/Applications/X.app", in: URL(filePath: "/Library")) == nil)
+    @Test func findsAppsInFolderList() {
+        let folders: [Substring] = ["X.app", "X.app/Contents", "X.app/Contents/Helper.app", "Tools/Y.app", "Docs"]
+        #expect(PackageReceipts.appPaths(inFolders: folders, root: URL(filePath: "/Applications"))
+            == ["/Applications/X.app", "/Applications/Tools/Y.app"])
     }
 
     @Test func parsesInstallRoot() {
@@ -370,6 +370,15 @@ struct HomebrewCasksTests {
         try? #"{"artifacts":[{"app":["iTerm.app"]}]}"#.write(to: def, atomically: true, encoding: .utf8)
         #expect(HomebrewCasks.installedApps(caskrooms: [dir.url]) == ["iTerm.app": "iterm2"])
     }
+
+    /// Seen with cleanmymac-cli: the stored definition is just "{}".
+    @Test func findsAppWhenDefinitionIsEmpty() {
+        let dir = TempDir()
+        let def = dir.file("some-cli/.metadata/1.0/20260101/Casks/some-cli.json")
+        try? "{}".write(to: def, atomically: true, encoding: .utf8)
+        dir.file("some-cli/1.0/Some CLI.app/marker")
+        #expect(HomebrewCasks.installedApps(caskrooms: [dir.url]) == ["Some CLI.app": "some-cli"])
+    }
 }
 
 struct DirectorySizeTests {
@@ -388,10 +397,22 @@ struct DirectorySizeTests {
     }
 }
 
+/// Defaults that never reach the disk.
+final class MemoryDefaults: UserDefaults {
+    private var values: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { values[key] }
+    override func integer(forKey key: String) -> Int { values[key] as? Int ?? 0 }
+    override func bool(forKey key: String) -> Bool { values[key] as? Bool ?? false }
+    override func set(_ value: Bool, forKey key: String) { values[key] = value }
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func set(_ value: Int, forKey key: String) { values[key] = value }
+}
+
 @MainActor
 struct AppsViewModelTests {
     func makeModel() async -> AppsViewModel {
-        let defaults = UserDefaults(suiteName: "apfelkiste-tests-\(UUID().uuidString)")!
+        // In memory only: a fresh suite per test left a plist behind in ~/Library/Preferences.
+        let defaults = MemoryDefaults()
         let model = AppsViewModel(repository: DemoAppRepository(), defaults: defaults)
         await model.load()
         return model
@@ -469,6 +490,46 @@ struct AppsViewModelTests {
         #expect(model.typeSelect("x") == nil)
         #expect(model.selectedApps.isEmpty)
         #expect(model.typeSelect(" ", at: .now.addingTimeInterval(5)) == nil)
+    }
+
+    @Test func closedAccessHintStaysClosed() {
+        let defaults = MemoryDefaults()
+        let first = AppsViewModel(repository: DemoAppRepository(), defaults: defaults)
+        #expect(!first.accessHintDismissed)
+        first.accessHintDismissed = true
+        #expect(AppsViewModel(repository: DemoAppRepository(), defaults: defaults).accessHintDismissed)
+    }
+
+    /// macOS 27.3 has no TCC.db in the home folder any more; one readable probe has to be enough.
+    @Test func accessNeedsOneReadableProbe() {
+        let dir = TempDir()
+        let missing = dir.url.appending(path: "missing.db")
+        #expect(!FullDiskAccess.isGranted(probes: [missing]))
+        #expect(FullDiskAccess.isGranted(probes: [missing, dir.file("readable.db")]))
+    }
+
+    @Test func actionsOnlyHitWhatIsInView() async {
+        let model = await makeModel()
+        let app = model.apps.first { $0.name == "Tonstudio" }!
+        model.selection = [app.id]
+        #expect(model.inspectedApp?.id == app.id)
+        model.searchText = "Keynote"
+        #expect(model.inspectedApp == nil)
+        model.requestUninstall()
+        #expect(model.removalRequest == nil)
+        model.searchText = ""
+        model.filter = .orphans
+        #expect(model.inspectedApp == nil)
+        model.filter = .all
+        #expect(model.inspectedApp?.id == app.id)
+
+        model.filter = .orphans
+        let group = model.orphanGroups.first { !$0.vendorStillInstalled }!
+        model.searchText = group.bundleID
+        model.toggleAllOrphans()
+        #expect(model.orphanSelection == [group.id])
+        model.toggleAllOrphans()
+        #expect(model.orphanSelection.isEmpty)
     }
 
     @Test func crateShowsAndPicksWhatIsInView() async {

@@ -18,6 +18,22 @@ struct SettingsView: View {
             }
 
             Section {
+                LabeledContent("Festplattenvollzugriff") {
+                    if model.hasFullDiskAccess {
+                        Text("An").foregroundStyle(.secondary)
+                    } else {
+                        Button("Einschalten …") { model.openAccessSettings() }
+                        if model.didOpenAccessSettings {
+                            Button("Neu starten") { FullDiskAccess.relaunch() }
+                        }
+                    }
+                }
+            } footer: {
+                Text("Damit findet und entfernt Apfelkiste auch Reste, die macOS schützt. Einmal einschalten genügt.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 LabeledContent("Papierkorb statt Löschen") {
                     Text("Immer").foregroundStyle(.secondary)
                 }

@@ -12,28 +12,67 @@ protocol ReceiptReading: Sendable {
 struct PackageReceipts: ReceiptReading {
     /// `pkgutil --file-info` finds nothing for app bundles on current macOS, so this checks each
     /// third-party package whose install location could contain the app for the bundle's folder entry.
+    /// Listing dozens of packages takes many seconds, so all of them are read once, side by side, and kept
+    /// until an installer changes the receipts.
     func packages(containing url: URL) -> [String] {
-        let appPath = url.plainPath
-        let candidates = Self.run(["--pkgs"]).split(separator: "\n").map(String.init).filter { !$0.hasPrefix("com.apple.") }
-        return candidates.filter { package in
-            let root = Self.installRoot(fromPkgInfo: Self.run(["--pkg-info", package]))
-            guard let relative = Self.relativePath(of: appPath, in: root) else { return false }
-            return Self.run(["--files", package, "--only-dirs"]).split(separator: "\n").contains { $0 == relative }
+        Self.index.packages(for: url.plainPath)
+    }
+
+    /// Fills the index ahead of time, so the first "Entfernen" doesn't wait for it.
+    static func warmUp() { _ = index.packages(for: "/") }
+
+    private static let index = Index()
+
+    /// App path → packages that installed it. The lock also makes a second caller wait for the first one's work.
+    private final class Index: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stamp: Date?
+        private var byApp: [String: [String]] = [:]
+
+        func packages(for path: String) -> [String] {
+            lock.withLock {
+                let current = (try? FileManager.default.attributesOfItem(atPath: "/var/db/receipts"))?[.modificationDate] as? Date
+                if stamp == nil || stamp != current {
+                    byApp = PackageReceipts.readAll()
+                    stamp = current ?? .distantPast
+                }
+                return byApp[path] ?? []
+            }
         }
+    }
+
+    private static func readAll() -> [String: [String]] {
+        let packages = run(["--pkgs"]).split(separator: "\n").map(String.init).filter { !$0.hasPrefix("com.apple.") }
+        let results = Results(count: packages.count)
+        DispatchQueue.concurrentPerform(iterations: packages.count) { index in
+            let root = installRoot(fromPkgInfo: run(["--pkg-info", packages[index]]))
+            let folders = run(["--files", packages[index], "--only-dirs"]).split(separator: "\n")
+            results.set(index, appPaths(inFolders: folders, root: root))
+        }
+        var byApp: [String: [String]] = [:]
+        for (package, apps) in zip(packages, results.values) {
+            for app in apps { byApp[app, default: []].append(package) }
+        }
+        return byApp
+    }
+
+    /// The apps in a package's folder list, as full paths. Apps inside other apps are not listed.
+    static func appPaths(inFolders folders: [Substring], root: URL) -> [String] {
+        folders.filter { $0.hasSuffix(".app") && !$0.contains(".app/") }
+            .map { root.appending(path: String($0)).standardizedFileURL.plainPath }
+    }
+
+    private final class Results: @unchecked Sendable {
+        private let lock = NSLock()
+        private(set) var values: [[String]]
+        init(count: Int) { values = Array(repeating: [], count: count) }
+        func set(_ index: Int, _ value: [String]) { lock.withLock { values[index] = value } }
     }
 
     func installedFiles(of package: String) -> [URL] {
         let root = Self.installRoot(fromPkgInfo: Self.run(["--pkg-info", package]))
         let files = Self.run(["--files", package, "--only-files"])
         return files.split(separator: "\n").map { root.appending(path: String($0)) }
-    }
-
-    /// The app's path relative to a package's install root, as `pkgutil --files` lists it.
-    static func relativePath(of path: String, in root: URL) -> String? {
-        var rootPath = root.standardizedFileURL.path(percentEncoded: false)
-        if !rootPath.hasSuffix("/") { rootPath += "/" }
-        guard path.hasPrefix(rootPath), path.count > rootPath.count else { return nil }
-        return String(path.dropFirst(rootPath.count))
     }
 
     /// Volume plus location from `pkgutil --pkg-info`; the file list is relative to it.

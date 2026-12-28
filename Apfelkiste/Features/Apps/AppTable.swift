@@ -68,6 +68,8 @@ struct AppTable: View {
         .contentMargins(.bottom, 8, for: .scrollContent)
         .onChange(of: model.revealRequest) { _, id in
             guard let id else { return }
+            // Keys go to the list now, so arrows and typing continue from the picked app.
+            scroller.focus()
             if let row = model.visibleApps.firstIndex(where: { $0.id == id }) { scroller.scroll(toRow: row) }
             model.revealRequest = nil
         }
@@ -105,6 +107,20 @@ struct AppTable: View {
 final class TableScroller {
     weak var tableView: NSTableView?
 
+    func focus() {
+        guard let tableView else { return }
+        tableView.window?.makeFirstResponder(tableView)
+    }
+
+    /// AppKit would put the cursor into the search field, and typing would filter instead of jump.
+    func focusAtLaunch() {
+        guard !Self.didFocusAtLaunch else { return }
+        Self.didFocusAtLaunch = true
+        focus()
+    }
+
+    private static var didFocusAtLaunch = false
+
     func scroll(toRow row: Int) {
         guard let tableView, row < tableView.numberOfRows else { return }
         // Only the table's own clip view moves.
@@ -112,7 +128,7 @@ final class TableScroller {
     }
 }
 
-/// Finds the NSTableView behind the SwiftUI Table it sits behind (not the sidebar's outline view).
+/// Finds the NSTableView behind the SwiftUI Table it sits behind. SwiftUI builds it as an NSOutlineView.
 private struct TableFinder: NSViewRepresentable {
     let scroller: TableScroller
 
@@ -125,6 +141,7 @@ private struct TableFinder: NSViewRepresentable {
             while let current = ancestor {
                 if let table = Self.table(in: current) {
                     scroller.tableView = table
+                    scroller.focusAtLaunch()
                     return
                 }
                 ancestor = current.superview
@@ -133,7 +150,7 @@ private struct TableFinder: NSViewRepresentable {
     }
 
     private static func table(in view: NSView) -> NSTableView? {
-        if let table = view as? NSTableView, !(table is NSOutlineView) { return table }
+        if let table = view as? NSTableView { return table }
         for subview in view.subviews {
             if let table = table(in: subview) { return table }
         }
