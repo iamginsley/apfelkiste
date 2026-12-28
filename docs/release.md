@@ -16,9 +16,9 @@ GitHub Release.
    App-Specific Passwords. Name it "notarytool".
 3. **Store the notarization credentials** in the keychain (never in the repo):
    ```
-   xcrun notarytool store-credentials apfelkiste --apple-id <apple-id> --team-id 2567P974L9
+   xcrun notarytool store-credentials DockPeek --apple-id <apple-id> --team-id 2567P974L9
    ```
-   It asks for the app-specific password. The profile name `apfelkiste` is what `scripts/release.sh`
+   It asks for the app-specific password. The profile `DockPeek` is shared by my Mac apps and what `scripts/release.sh`
    expects (override with `NOTARY_PROFILE=...`).
 
 ## Every release

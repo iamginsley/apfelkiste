@@ -38,7 +38,7 @@ targets:
     info:
       path: Apfelkiste/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Apfelkiste
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleDevelopmentRegion: de
         CFBundleLocalizations: [de]
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
@@ -50,15 +50,18 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.iamginsley.apfelkiste
         PRODUCT_NAME: Apfelkiste
-        # Same identity for development and Developer ID builds: macOS ties Full Disk Access to this rule, so
-        # the user grants it once and keeps it across builds and updates. The bundle ID is checked by macOS anyway,
-        # and leaving it out keeps the rule valid for Xcode's debug dylibs.
-        OTHER_CODE_SIGN_FLAGS: "-r='designated => anchor apple generic and certificate leaf[subject.OU] = \"$(DEVELOPMENT_TEAM)\"'"
+        APP_DISPLAY_NAME: Apfelkiste
         MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         ENABLE_PREVIEWS: YES
+      configs:
+        # An app of its own for macOS: development and Developer ID builds are signed differently, and sharing
+        # one ID would make them take Full Disk Access away from each other.
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.iamginsley.apfelkiste.debug
+          APP_DISPLAY_NAME: Apfelkiste Dev
 
   ApfelkisteTests:
     type: bundle.unit-test
